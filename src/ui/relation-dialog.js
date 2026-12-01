@@ -8,7 +8,7 @@ import { watchMapWidth } from '../graph/card-grid.js';
 let nextId = 0;
 
 // Owns the temporary map and its inline detail, independently of the background explorer.
-export function createRelationDialog(root, { fetchImpl, clipboard, nodePositions = new Map() }) {
+export function createRelationDialog(root, { fetchImpl, clipboard, nodePositions = new Map(), popularityPolicy = {}, showAll = () => false }) {
   const document = root.ownerDocument;
   const window = document.defaultView;
   const lifetime = new window.AbortController();
@@ -29,7 +29,7 @@ export function createRelationDialog(root, { fetchImpl, clipboard, nodePositions
   const viewport = $('[data-map-viewport]');
   const panel = $('[data-map-detail]');
   const details = createDetailPanel(panel, { fetchImpl, clipboard });
-  const state = { model: null, groups: [], category: '', tag: '', expandedHosts: new Set(), query: '', zoom: 1, tool: '', tab: 'about', edge: '', markerPrefix: `modal-${++nextId}-`, nodePositions };
+  const state = { popularityPolicy, showAll: false, model: null, groups: [], category: '', tag: '', expandedHosts: new Set(), query: '', zoom: 1, tool: '', tab: 'about', edge: '', markerPrefix: `modal-${++nextId}-`, nodePositions };
   watchMapWidth(stage, () => {
     if (dialog.open && state.model && !viewport.hidden) {
       renderMap(stage, state, explorerFilter(state.model, state.groups, state.category, '', state.tag));
@@ -101,6 +101,7 @@ export function createRelationDialog(root, { fetchImpl, clipboard, nodePositions
   listen('cancel', event => { event.preventDefault(); dialog.close(); });
   listen('click', event => {
     event.stopPropagation();
+    if (event.target.closest('a.dk-node-metrics')) return;
     if (event.target === dialog) {
       const rect = dialog.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
@@ -151,7 +152,7 @@ export function createRelationDialog(root, { fetchImpl, clipboard, nodePositions
   });
   return {
     open(category, model, groups, opener) {
-      state.model = model; state.groups = groups; state.category = category;
+      state.showAll = showAll(); state.model = model; state.groups = groups; state.category = category;
       state.zoom = 1; state.tool = ''; state.edge = ''; state.tab = 'about'; state.tag = ''; state.expandedHosts = new Set();
       showMap();
       $('[data-map-title]').textContent = `${groups.find(item => item.id === category)?.name || model.categories.find(item => item.id === category)?.name || '분류'} 관계도`;

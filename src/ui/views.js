@@ -1,4 +1,4 @@
-import { compactStars, dateLabel, githubPath } from '../core/repository-metrics.js';
+import { compactStars, dateLabel, githubPath, visibleByPopularity } from '../core/repository-metrics.js';
 import { pluginRole } from '../core/plugin-labels.js';
 // Markup only: no network, history, or application event handlers.
 import { escapeHtml as esc } from '../core/reference-data.js';
@@ -34,7 +34,7 @@ export const shellHtml = `
   <div class="dk-layout">
     <aside class="dk-sidebar" aria-label="도구 분야"><button type="button" class="dk-nav-toggle" data-toggle-nav aria-expanded="false">분야 선택 <span aria-hidden="true">⌄</span></button><nav class="dk-navigation" data-categories aria-label="전체와 세부 분류"></nav></aside>
     <section class="dk-explorer" aria-label="도구 탐색">
-      <div class="dk-map-header"><nav class="dk-breadcrumb" data-breadcrumb aria-label="지도 위치"></nav><div class="dk-maptools" data-maptools><span data-overview-actions><button type="button" data-expand-all>모두 펼치기</button><button type="button" data-collapse-all>모두 접기</button></span><div>
+      <div class="dk-map-header"><nav class="dk-breadcrumb" data-breadcrumb aria-label="지도 위치"></nav><div class="dk-maptools" data-maptools><button type="button" data-toggle-popularity aria-pressed="false" hidden>인기 도구 우선</button><span data-overview-actions><button type="button" data-expand-all>모두 펼치기</button><button type="button" data-collapse-all>모두 접기</button></span><div>
         <button type="button" data-zoom="out" aria-label="지도 축소">−</button><output data-scale>100%</output><button type="button" data-zoom="in" aria-label="지도 확대">+</button><button type="button" data-zoom="fit">맞춤</button><button type="button" data-zoom="reset" aria-label="지도 배율 초기화">1:1</button></div></div></div>
       <div class="dk-tag-filters" data-category-tags role="group" aria-label="세부 분류 필터" hidden></div>
       <section data-stars-ranking hidden aria-label="GitHub Stars 순위"></section>
@@ -76,7 +76,8 @@ export function renderMap(stage, state, filtered) {
   stage.style?.setProperty('--dk-grid-columns', grid.columns);
   stage.style?.setProperty('--dk-grid-card-width', `${grid.width}px`);
   for (const category of categories) {
-    const ids = [...filtered.visible].filter(id => state.model.tools.get(id).categories.includes(category.id));
+    const ids = [...filtered.visible].filter(id => state.model.tools.get(id).categories.includes(category.id) && (state.query.trim() || id === state.tool || visibleByPopularity(state.model, id, category.id, state.popularityPolicy, state.showAll)));
+    if (!ids.length) continue;
     const hierarchy = state.query.trim() ? { ids, groups: new Map(), owners: new Map(), hiddenCount: 0 }
       : toolHierarchy(state.model, category.id, new Set(ids), state.expandedHosts);
     const visible = new Set(hierarchy.ids);

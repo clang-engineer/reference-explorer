@@ -24,7 +24,7 @@ export function enableNodeDragging(stage) {
     context.redraw();
   }
   stage.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || drag) return;
+    if (event.button !== 0 || drag || event.target.closest('a.dk-node-metrics')) return;
     const node = event.target.closest('.dk-node[data-tool]');
     const board = node?.closest('.dk-board');
     const context = boards.get(board);
