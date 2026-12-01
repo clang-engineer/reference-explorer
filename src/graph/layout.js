@@ -41,6 +41,6 @@ export function layoutCompactGraph(ids, edges, { nodeWidth = 120, nodeHeight = 3
   return { positions, nodeWidth, nodeHeight, width: right + padding, height: Math.max(80, y + shelfHeight + padding) };
 }
 
-export function layoutCategory(ids, edges, maxWidth = 960) {
-  return layoutCompactGraph(ids, edges, { maxWidth });
+export function layoutCategory(ids, edges, maxWidth = 960, nodeHeight = 32) {
+  return layoutCompactGraph(ids, edges, { maxWidth, nodeHeight });
 }

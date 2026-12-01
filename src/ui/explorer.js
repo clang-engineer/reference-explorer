@@ -1,3 +1,4 @@
+import { attachRepositoryMetrics } from '../core/repository-metrics.js';
 import { fetchCatalog } from '../core/reference-data.js';
 import { buildModel, splitReference, validateCatalog } from '../core/catalog.js';
 import { navigationGroups, explorerFilter, readExplorerHash } from '../core/navigation.js';
@@ -40,6 +41,10 @@ export function mount(root, config = {}) {
     if (target.hidden) return;
     target.textContent = 'GitHub Stars 순위 불러오는 중…';
     const values = await Promise.all(unique.map(async item => {
+      if (config.rankingsUrl) {
+        const tool = [...state.model.tools.values()].find(tool => tool.repositoryMetrics?.repo === item.repo.toLowerCase());
+        return { ...item, stars: tool?.repositoryMetrics?.stars ?? null };
+      }
       if (!starsCache.has(item.repo)) {
         starsCache.set(item.repo, fetchImpl('https://api.github.com/repos/' + item.repo, { signal: lifetime.signal })
           .then(response => response.ok ? response.json() : null)
@@ -200,6 +205,7 @@ export function mount(root, config = {}) {
     }
   }
   function activate(event) {
+    if (event.target.closest('a.dk-node-metrics')) return;
     const element = event.target.closest('button, [data-tool], [data-edge], [data-category], [data-expand], [data-open-map], [data-toggle-host]');
     if (!element || !root.contains(element)) return;
     const data = element.dataset;
@@ -371,6 +377,13 @@ export function mount(root, config = {}) {
         validateCatalog(reference.catalog, 'categories');
         validateCatalog(reference.cheats, 'groups');
         model = buildModel(reference.catalog, reference.cheats);
+      }
+      if (request !== loadRequest) return;
+      if (config.rankingsUrl) {
+        try {
+          const response = await fetchImpl(config.rankingsUrl, { signal: catalogRequest.signal });
+          if (response.ok) attachRepositoryMetrics(model, await response.json());
+        } catch { /* Optional metrics must not prevent catalog navigation. */ }
       }
       if (request !== loadRequest) return;
       state.model = classifyExplorerModel(model);

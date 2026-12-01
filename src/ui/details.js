@@ -1,4 +1,5 @@
 // Owns only the detail panel. Request/cache logic lives in integrations/tldr.js.
+import { dateLabel, githubPath } from '../core/repository-metrics.js';
 import { escapeHtml as esc } from '../core/reference-data.js';
 import { RELATIONS, safeUrl } from '../core/catalog.js';
 import { createTldrClient, tldrPaths } from '../integrations/tldr.js';
@@ -34,6 +35,11 @@ export function createDetailPanel(panel, { fetchImpl = globalThis.fetch, clipboa
     const edges = state.model.edges.filter(edge => edge.from === tool.id || edge.to === tool.id);
     panel.innerHTML = `<div class="dk-detail-actions"><span>${tool.kind === 'guide' ? '문서 소개' : tool.kind === 'language' ? '언어 소개' : '도구 소개'}</span><button type="button" data-close-detail aria-label="상세 닫고 지도로 돌아가기">닫기 ×</button></div><header class="dk-detail-head"><p class="dk-eyebrow">${esc(tool.categories.map(id => state.model.categories.find(category => category.id === id)?.name).join(' / '))}</p><h2>${esc(tool.name)}</h2><p>${esc(tool.description || '연결된 관계와 참고 자료에서 도구의 역할을 확인하세요.')}</p></header>
       <div class="dk-detail-tabs" role="group" aria-label="도구 상세 보기">${[['about', '소개'], ['usage', '사용법'], ['resources', '자료']].map(([id, label]) => `<button type="button" data-tab="${id}" aria-pressed="${tab === id}">${label}</button>`).join('')}</div><div class="dk-detail-body" data-body></div>`;
+    const stats = tool.repositoryMetrics;
+    if (stats) {
+      const header = panel.querySelector('.dk-detail-head');
+      header.insertAdjacentHTML('beforeend', `<p class="dk-repo-meta"><a href="https://github.com/${esc(stats.repo)}" target="_blank" rel="noopener noreferrer"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${githubPath}"/></svg> ${stats.stars.toLocaleString()} Stars</a> · 최근 Push ${esc(dateLabel(stats.pushedAt) || '미수집')} · 생성 ${esc(dateLabel(stats.createdAt) || '미수집')}${Number.isFinite(stats.periods['30']) ? ' · 30일 변화 ' + (stats.periods['30'] > 0 ? '+' : '') + stats.periods['30'] : ''}<br><small>Radar 스냅샷 ${esc(dateLabel(stats.snapshotAt) || '날짜 미수집')} · 최근 Push는 유지보수 품질을 보장하지 않습니다.</small></p>`);
+    }
     const body = $('[data-body]');
     if (tab === 'about') {
       body.innerHTML = `<h3>비교·연동 관계 <small>${edges.length}</small></h3>` + (edges.length ? edges.map(edge => {

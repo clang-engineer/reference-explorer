@@ -1,3 +1,4 @@
+import { compactStars, dateLabel, githubPath } from '../core/repository-metrics.js';
 import { pluginRole } from '../core/plugin-labels.js';
 // Markup only: no network, history, or application event handlers.
 import { escapeHtml as esc } from '../core/reference-data.js';
@@ -80,7 +81,7 @@ export function renderMap(stage, state, filtered) {
       : toolHierarchy(state.model, category.id, new Set(ids), state.expandedHosts);
     const visible = new Set(hierarchy.ids);
     const edges = filtered.edges.filter(edge => edge.category === category.id && visible.has(edge.from) && visible.has(edge.to));
-    const automatic = layoutToolHierarchy(hierarchy, edges, grid.graphWidth);
+    const automatic = layoutToolHierarchy(hierarchy, edges, grid.graphWidth, hierarchy.ids.some(id => state.model.tools.get(id).repositoryMetrics));
     automatic.cardWidth = grid.graphWidth;
     const layout = applyManualPositions(automatic, category.id, state.nodePositions);
     const markerId = `arrow-${state.markerPrefix || ''}${category.id}`;
@@ -99,7 +100,9 @@ export function renderMap(stage, state, filtered) {
       const extensions = hierarchy.groups.get(id) || [];
       const open = state.expandedHosts?.has(id) || false;
       const width = layout.nodeWidth - (extensions.length ? 28 : 0);
-      const node = `<g class="dk-node${state.query.trim() && !filtered.matches.has(id) ? ' is-context' : ''}${!filtered.visible.has(id) ? ' dk-context-host' : ''}" data-tool="${esc(id)}" role="button" tabindex="0" aria-label="${esc(tool.name + ' 상세 보기')}" aria-pressed="false" transform="translate(${pos.x},${pos.y})"><title>${esc(tool.name + (!filtered.visible.has(id) ? ' · 사용 환경' : '') + (tool.description ? ' · ' + tool.description : ''))}</title><rect width="${width}" height="${layout.nodeHeight}"/><text x="10" y="21" class="dk-node-title">${esc(shortLabel(tool.name, extensions.length ? 8 : 12))}</text>${hierarchy.owners.has(id) && pluginRole(tool) ? `<text x="10" y="39" class="dk-plugin-role">${esc(shortLabel(pluginRole(tool), 16))}</text>` : ''}</g>`;
+      const stats = tool.repositoryMetrics;
+      const metrics = stats ? `<a class="dk-node-metrics" href="https://github.com/${esc(stats.repo)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub ${esc(tool.name)} · Stars ${stats.stars}"><title>GitHub Stars ${stats.stars} · 최근 Push ${esc(dateLabel(stats.pushedAt) || '미수집')}</title><path transform="translate(10 45) scale(.45)" d="${githubPath}" fill="currentColor"/><text x="25" y="54">${esc(compactStars(stats.stars))}</text></a>${dateLabel(stats.pushedAt) ? `<text class="dk-node-date" x="10" y="66">${esc(dateLabel(stats.pushedAt))}</text>` : ''}` : '';
+      const node = `<g class="dk-node${state.query.trim() && !filtered.matches.has(id) ? ' is-context' : ''}${!filtered.visible.has(id) ? ' dk-context-host' : ''}" data-tool="${esc(id)}" role="button" tabindex="0" aria-label="${esc(tool.name + ' 상세 보기')}" aria-pressed="false" transform="translate(${pos.x},${pos.y})"><title>${esc(tool.name + (!filtered.visible.has(id) ? ' · 사용 환경' : '') + (tool.description ? ' · ' + tool.description : ''))}</title><rect width="${width}" height="${layout.nodeHeight}"/><text x="10" y="21" class="dk-node-title">${esc(shortLabel(tool.name, extensions.length ? 8 : 12))}</text>${hierarchy.owners.has(id) && pluginRole(tool) ? `<text x="10" y="39" class="dk-plugin-role">${esc(shortLabel(pluginRole(tool), 16))}</text>` : ''}${metrics}</g>`;
       const toggle = extensions.length ? `<g class="dk-host-toggle" data-toggle-host="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(tool.name)} 확장 도구 ${extensions.length}개 ${open ? '접기' : '펼치기'}" transform="translate(${pos.x + width + 2},${pos.y})"><title>${esc(tool.name)} 확장 도구 ${extensions.length}개</title><rect width="26" height="${layout.nodeHeight}"/><text x="13" y="21" text-anchor="middle">${open ? '−' : '+'}${extensions.length}</text></g>` : '';
       return node + toggle;
     }).join('');

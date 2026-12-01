@@ -336,3 +336,10 @@ html[data-mode='light'] .dk-app {
 .dk-app .dk-board-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .dk-app .dk-board-heading h3 { margin: 0; }
 .dk-app .dk-discovery-link { font-size: 12px; white-space: nowrap; color: var(--dk-accent); }
+
+/* Repository metadata stays subordinate to the tool relationship. */
+.dk-app .dk-node-metrics, .dk-app .dk-node-date { color: var(--dk-muted); font-size: 10px; }
+.dk-app .dk-node .dk-node-metrics text, .dk-app .dk-node .dk-node-date { fill: var(--dk-muted); font-size: 10px; }
+.dk-app .dk-node-metrics { cursor: pointer; }
+.dk-app .dk-repo-meta { font-size: .82rem; color: var(--dk-muted); }
+.dk-app .dk-repo-meta svg { vertical-align: middle; }

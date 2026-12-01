@@ -1,6 +1,6 @@
 import { mount } from './ui/explorer.js';
 
-const observed = ['src', 'default-view'];
+const observed = ['src', 'default-view', 'rankings-src'];
 
 export class ReferenceExplorerElement extends HTMLElement {
   static get observedAttributes() { return observed; }
@@ -27,6 +27,7 @@ export class ReferenceExplorerElement extends HTMLElement {
     if (this.#api) return;
     this.#api = mount(this, {
       catalogUrl: this.getAttribute('src'),
+      rankingsUrl: this.getAttribute('rankings-src'),
       defaultView: this.getAttribute('default-view') || undefined,
     });
   }

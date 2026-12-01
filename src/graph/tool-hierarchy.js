@@ -1,13 +1,14 @@
 import { layoutCategory } from './layout.js';
 
 // Expanded extensions form a box below their host; containment is not a tool-relation edge.
-export function layoutToolHierarchy(hierarchy, edges, maxWidth) {
+export function layoutToolHierarchy(hierarchy, edges, maxWidth, metrics = false) {
   const visible = new Set(hierarchy.ids);
   const expanded = new Map([...hierarchy.groups]
     .map(([host, ids]) => [host, ids.filter(id => visible.has(id))])
     .filter(([, ids]) => ids.length));
-  if (!expanded.size) return { ...layoutCategory(hierarchy.ids, edges, maxWidth), frames: [], sections: [] };
-  const padding = 16, nodeWidth = 120, nodeHeight = 48;
+  if (!expanded.size) return { ...layoutCategory(hierarchy.ids, edges, maxWidth, metrics ? 72 : 32), frames: [], sections: [] };
+  const padding = 16, nodeWidth = 120, nodeHeight = metrics ? 72 : 48;
+  const step = nodeHeight + 12, header = nodeHeight + 20;
   const targetWidth = Math.max(nodeWidth + padding * 2, maxWidth);
   const gapX = Math.min(40, Math.max(24, targetWidth - padding * 2 - nodeWidth * 2));
   const base = hierarchy.ids.filter(id => !hierarchy.owners.has(id));
@@ -21,20 +22,20 @@ export function layoutToolHierarchy(hierarchy, edges, maxWidth) {
     const columns = children.length ? Math.min(3, children.length, Math.max(1, Math.floor((targetWidth - padding * 2 - 4) / 132))) : 1;
     const width = children.length ? columns * 132 + 4 : nodeWidth;
     const buckets = hierarchy.sections?.get(host)?.map(section => ({ ...section, ids: section.ids.filter(id => visible.has(id)) })).filter(section => section.ids.length) || [];
-    const height = children.length ? 68 + (buckets.length ? buckets.reduce((sum, section) => sum + 26 + Math.ceil(section.ids.length / columns) * 60, 0) : Math.ceil(children.length / columns) * 60) : nodeHeight;
+    const height = children.length ? header + (buckets.length ? buckets.reduce((sum, section) => sum + 26 + Math.ceil(section.ids.length / columns) * step, 0) : Math.ceil(children.length / columns) * step) : nodeHeight;
     if (x > padding && x + width + padding > targetWidth) {
       x = padding; y += shelfHeight + 32; shelfHeight = 0;
     }
     positions.set(host, { x: x + (children.length ? 8 : 0), y: y + (children.length ? 8 : 0) });
     if (buckets.length) {
-      let offset = 68;
+      let offset = header;
       for (const section of buckets) {
-        const height = 26 + Math.ceil(section.ids.length / columns) * 60;
+        const height = 26 + Math.ceil(section.ids.length / columns) * step;
         sections.push({ host, name: section.name, x: x + 4, y: y + offset, width: width - 8, height });
-        section.ids.forEach((id, index) => positions.set(id, { x: x + 8 + index % columns * 132, y: y + offset + 26 + Math.floor(index / columns) * 60 }));
+        section.ids.forEach((id, index) => positions.set(id, { x: x + 8 + index % columns * 132, y: y + offset + 26 + Math.floor(index / columns) * step }));
         offset += height;
       }
-    } else children.forEach((id, index) => positions.set(id, { x: x + 8 + index % columns * 132, y: y + 68 + Math.floor(index / columns) * 60 }));
+    } else children.forEach((id, index) => positions.set(id, { x: x + 8 + index % columns * 132, y: y + header + Math.floor(index / columns) * step }));
     if (children.length) frames.push({ host, x, y, width, height });
     right = Math.max(right, x + width); shelfHeight = Math.max(shelfHeight, height);
     x += width + Math.min(32, gapX);
