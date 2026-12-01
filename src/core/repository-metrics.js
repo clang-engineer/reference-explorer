@@ -38,7 +38,8 @@ export function visibleByPopularity(model, id, category, policy = {}, showAll = 
   if (tool.custom?.length || policy.keep?.includes(id) || model.edges.some(e => e.category === category && (e.from === id || e.to === id))) return true;
   if (repositoryId(tool).startsWith('clang-engineer/')) return true;
   const stats = tool.repositoryMetrics;
-  if (!stats) return true;
-  const threshold = policy.categories?.[category] ?? policy.defaultMinStars;
+  if (!stats) return true; // Unknown metadata is not evidence of low popularity.
+  const isPlugin = (tool.hostsByCategory?.[category]?.length || 0) > 0 || tool.categoryTags?.[category]?.includes('plugins');
+  const threshold = policy.categories?.[category] ?? (isPlugin ? policy.pluginMinStars ?? policy.defaultMinStars : policy.defaultMinStars);
   return stats.stars >= threshold;
 }

@@ -14,3 +14,15 @@ test('snapshot matching and popularity exceptions', async () => {
  assert.equal(compactStars(1250),'1.3k');
  assert.equal(dateLabel(tools.get('big').repositoryMetrics.pushedAt),'2026-11-30');
 });
+
+test('plugin threshold is independent of core threshold and explicit category overrides it', async () => {
+ const { visibleByPopularity } = await import('../src/core/repository-metrics.js');
+ const plugin = { id:'plugin', official:[], custom:[], hostsByCategory:{cli:['host']}, repositoryMetrics:{stars:100} };
+ const model = { tools:new Map([['plugin',plugin]]), edges:[] };
+ const policy = {defaultMinStars:1000,pluginMinStars:100,categories:{xxh:0}};
+ assert.equal(visibleByPopularity(model,'plugin','cli',policy),true);
+ plugin.repositoryMetrics.stars=99;
+ assert.equal(visibleByPopularity(model,'plugin','cli',policy),false);
+ assert.equal(visibleByPopularity(model,'plugin','xxh',policy),true);
+ assert.equal(visibleByPopularity(model,'plugin','cli',policy,true),true);
+});
