@@ -1,4 +1,4 @@
-import { attachRepositoryMetrics } from '../core/repository-metrics.js';
+import { attachToolMetadata } from '../core/repository-metrics.js';
 import { fetchCatalog } from '../core/reference-data.js';
 import { buildModel, splitReference, validateCatalog } from '../core/catalog.js';
 import { navigationGroups, explorerFilter, readExplorerHash } from '../core/navigation.js';
@@ -25,55 +25,26 @@ export function mount(root, config = {}) {
   root.dataset.devkitMounted = 'true';
   const defaults = (config.defaultView || root.dataset.defaultView) === 'sheet' ? 'sheet' : 'map';
   const state = { popularityPolicy: config.popularityPolicy || {}, showAll: false, model: null, groups: [], expanded: new Set(), tool: '', category: 'all', tag: '', query: '', tab: 'about', zoom: 1, error: '', edge: '', overviewMode: 'explore', expandedHosts: new Set(), overviewReturn: null, nodePositions: new Map() };
-  const starsCache = new Map();
-  let starsRequest = 0;
-  async function renderStarsRanking() {
+  function renderPopularityRanking() {
     const target = $('[data-stars-ranking]');
     const category = state.model?.categories.find(item => item.id === state.category);
-    const candidates = category ? [...state.model.tools.values()].filter(tool => tool.categories.includes(category.id)).map(tool => {
-      const url = [...(tool.official || []), ...(tool.links || [])].map(link => link.url).find(url => /^https:\/\/github\.com\/[^/]+\/[^/?#]+\/?(?:[?#].*)?$/.test(url || ''));
-      const match = url?.match(/^https:\/\/github\.com\/([^/]+\/[^/?#]+)/);
-      return match ? { name: tool.name, repo: match[1].replace(/\.git$/, '') } : null;
-    }).filter(Boolean) : [];
-    const unique = [...new Map(candidates.map(item => [item.repo.toLowerCase(), item])).values()];
-    const request = ++starsRequest;
-    target.hidden = unique.length < 2;
+    const candidates = category ? [...state.model.tools.values()].filter(tool => tool.categories.includes(category.id) && tool.displayMetadata) : [];
+    const ranked = [...new Map(candidates.map(tool => [tool.displayMetadata.url || tool.id, tool])).values()].sort((a,b) => b.displayMetadata.value - a.displayMetadata.value);
+    target.hidden = ranked.length < 2;
+    target.replaceChildren();
     if (target.hidden) return;
-    target.textContent = 'GitHub Stars 순위 불러오는 중…';
-    const values = await Promise.all(unique.map(async item => {
-      if (config.rankingsUrl) {
-        const tool = [...state.model.tools.values()].find(tool => tool.repositoryMetrics?.repo === item.repo.toLowerCase());
-        return { ...item, stars: tool?.repositoryMetrics?.stars ?? null };
-      }
-      if (!starsCache.has(item.repo)) {
-        starsCache.set(item.repo, fetchImpl('https://api.github.com/repos/' + item.repo, { signal: lifetime.signal })
-          .then(response => response.ok ? response.json() : null)
-          .then(data => Number.isFinite(data?.stargazers_count) ? data.stargazers_count : null)
-          .catch(() => null));
-      }
-      return { ...item, stars: await starsCache.get(item.repo) };
-    }));
-    if (request !== starsRequest || lifetime.signal.aborted) return;
-    const ranked = values.filter(item => item.stars !== null).sort((a, b) => b.stars - a.stars);
-    if (!ranked.length) { target.textContent = 'GitHub 통계를 불러올 수 없습니다. 잠시 후 다시 시도하세요.'; return; }
     const heading = document.createElement('strong');
-    heading.textContent = 'GitHub Stars 순위';
+    heading.textContent = config.rankingLabel || 'Popularity';
     const list = document.createElement('ol');
-    for (const item of ranked) {
-      const li = document.createElement('li');
-      const link = document.createElement('a');
-      link.href = 'https://github.com/' + item.repo;
-      link.target = '_blank'; link.rel = 'noopener noreferrer';
-      link.textContent = item.name;
-      li.append(link, document.createTextNode(' · ★ ' + item.stars.toLocaleString()));
+    for (const tool of ranked) {
+      const meta = tool.displayMetadata, li = document.createElement('li');
+      const label = document.createElement(meta.url ? 'a' : 'span');
+      if (meta.url) { label.href = meta.url; label.target = '_blank'; label.rel = 'noopener noreferrer'; }
+      label.textContent = tool.name;
+      li.append(label, document.createTextNode(' · ' + meta.value.toLocaleString() + ' ' + meta.label));
       list.append(li);
     }
-    target.replaceChildren(heading, list);
-    if (ranked.length !== unique.length) {
-      const note = document.createElement('small');
-      note.textContent = ' · 일부 저장소 통계는 조회되지 않았습니다.';
-      target.append(note);
-    }
+    target.append(heading, list);
   }
   let loadRequest = 0;
   let catalogRequest;
@@ -118,7 +89,7 @@ export function mount(root, config = {}) {
     const overview = state.category === 'all' && !state.query.trim();
     root.dataset.currentView = 'explorer';
     renderNavigation($, state);
-    void renderStarsRanking();
+    renderPopularityRanking();
     renderTagFilters($('[data-category-tags]'), state.model, state.query.trim() ? 'all' : state.category, state.tag);
     $('[data-status]').textContent = state.error || (overview ? `${state.model.tools.size}개 항목 · 용도별로 찾고 호스트의 하위 항목을 펼쳐보세요` : `${filtered.matches.size}개 도구 · ${filtered.edges.length}개 관계${state.query ? ' · 모든 분야 검색' : ''}`);
     $('[data-retry]').hidden = !state.error;
@@ -380,16 +351,14 @@ export function mount(root, config = {}) {
         model = buildModel(reference.catalog, reference.cheats);
       }
       if (request !== loadRequest) return;
-      if (config.rankingsUrl) {
-        try {
-          const response = await fetchImpl(config.rankingsUrl, { signal: catalogRequest.signal });
-          if (response.ok) attachRepositoryMetrics(model, await response.json());
-        } catch { /* Optional metrics must not prevent catalog navigation. */ }
-      }
+      try {
+        const records = config.loadMetadata ? await config.loadMetadata(model, requestOptions) : config.metadata;
+        if (records) attachToolMetadata(model, records);
+      } catch { /* Optional metadata must not prevent catalog navigation. */ }
       if (request !== loadRequest) return;
       state.model = classifyExplorerModel(model);
       state.groups = navigationGroups(state.model);
-      $('[data-toggle-popularity]').hidden = !Number.isFinite(state.popularityPolicy.defaultMinStars);
+      $('[data-toggle-popularity]').hidden = !Number.isFinite(state.popularityPolicy.defaultMin);
       state.error = '';
       $('[data-search]').disabled = false; restore();
     } catch (error) {

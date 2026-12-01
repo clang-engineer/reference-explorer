@@ -1,4 +1,4 @@
-import { compactStars, dateLabel, githubPath, visibleByPopularity } from '../core/repository-metrics.js';
+import { compactNumber, dateLabel, visibleByPopularity } from '../core/repository-metrics.js';
 import { pluginRole } from '../core/plugin-labels.js';
 // Markup only: no network, history, or application event handlers.
 import { escapeHtml as esc } from '../core/reference-data.js';
@@ -37,7 +37,7 @@ export const shellHtml = `
       <div class="dk-map-header"><nav class="dk-breadcrumb" data-breadcrumb aria-label="지도 위치"></nav><div class="dk-maptools" data-maptools><button type="button" data-toggle-popularity aria-pressed="false" hidden>인기 도구 우선</button><span data-overview-actions><button type="button" data-expand-all>모두 펼치기</button><button type="button" data-collapse-all>모두 접기</button></span><div>
         <button type="button" data-zoom="out" aria-label="지도 축소">−</button><output data-scale>100%</output><button type="button" data-zoom="in" aria-label="지도 확대">+</button><button type="button" data-zoom="fit">맞춤</button><button type="button" data-zoom="reset" aria-label="지도 배율 초기화">1:1</button></div></div></div>
       <div class="dk-tag-filters" data-category-tags role="group" aria-label="세부 분류 필터" hidden></div>
-      <section data-stars-ranking hidden aria-label="GitHub Stars 순위"></section>
+      <section data-stars-ranking hidden aria-label="Popularity"></section>
       <div class="dk-viewport" data-viewport tabindex="0" aria-label="도구 지도. 드래그 또는 방향키로 이동하고 Tab으로 도구를 선택합니다."><div class="dk-stage" data-stage></div></div>
       <p class="dk-legend" data-legend></p>
     </section>
@@ -82,7 +82,7 @@ export function renderMap(stage, state, filtered) {
       : toolHierarchy(state.model, category.id, new Set(ids), state.expandedHosts);
     const visible = new Set(hierarchy.ids);
     const edges = filtered.edges.filter(edge => edge.category === category.id && visible.has(edge.from) && visible.has(edge.to));
-    const automatic = layoutToolHierarchy(hierarchy, edges, grid.graphWidth, hierarchy.ids.some(id => state.model.tools.get(id).repositoryMetrics));
+    const automatic = layoutToolHierarchy(hierarchy, edges, grid.graphWidth, hierarchy.ids.some(id => state.model.tools.get(id).displayMetadata));
     automatic.cardWidth = grid.graphWidth;
     const layout = applyManualPositions(automatic, category.id, state.nodePositions);
     const markerId = `arrow-${state.markerPrefix || ''}${category.id}`;
@@ -101,8 +101,9 @@ export function renderMap(stage, state, filtered) {
       const extensions = hierarchy.groups.get(id) || [];
       const open = state.expandedHosts?.has(id) || false;
       const width = layout.nodeWidth - (extensions.length ? 28 : 0);
-      const stats = tool.repositoryMetrics;
-      const metrics = stats ? `<a class="dk-node-metrics" href="https://github.com/${esc(stats.repo)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub ${esc(tool.name)} · Stars ${stats.stars}"><title>GitHub Stars ${stats.stars} · 최근 Push ${esc(dateLabel(stats.pushedAt) || '미수집')}</title><path transform="translate(10 45) scale(.45)" d="${githubPath}" fill="currentColor"/><text x="25" y="54">${esc(compactStars(stats.stars))}</text></a>${dateLabel(stats.pushedAt) ? `<text class="dk-node-date" x="10" y="66">${esc(dateLabel(stats.pushedAt))}</text>` : ''}` : '';
+      const stats = tool.displayMetadata;
+      const metrics = stats ? `<g class="dk-node-metrics"><title>${esc(stats.source + ' ' + stats.label + ' ' + stats.value + ' · ' + stats.dateLabel + ' ' + dateLabel(stats.date))}</title>${stats.url ? `<a class="dk-node-metrics" href="${esc(stats.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(stats.source + ' ' + tool.name + ' ' + stats.label + ' ' + stats.value)}">` : '<g>'}${stats.iconUrl ? `<image x="10" y="45" width="11" height="11" href="${esc(stats.iconUrl)}"/>` : ''}<text x="${stats.iconUrl ? 25 : 10}" y="54">${esc(compactNumber(stats.value))}</text>${stats.url ? '</a>' : '</g>'}${dateLabel(stats.date) ? `<text class="dk-node-date" x="10" y="66">${esc(dateLabel(stats.date))}</text>` : ''}</g>` : '';
+
       const node = `<g class="dk-node${state.query.trim() && !filtered.matches.has(id) ? ' is-context' : ''}${!filtered.visible.has(id) ? ' dk-context-host' : ''}" data-tool="${esc(id)}" role="button" tabindex="0" aria-label="${esc(tool.name + ' 상세 보기')}" aria-pressed="false" transform="translate(${pos.x},${pos.y})"><title>${esc(tool.name + (!filtered.visible.has(id) ? ' · 사용 환경' : '') + (tool.description ? ' · ' + tool.description : ''))}</title><rect width="${width}" height="${layout.nodeHeight}"/><text x="10" y="21" class="dk-node-title">${esc(shortLabel(tool.name, extensions.length ? 8 : 12))}</text>${hierarchy.owners.has(id) && pluginRole(tool) ? `<text x="10" y="39" class="dk-plugin-role">${esc(shortLabel(pluginRole(tool), 16))}</text>` : ''}${metrics}</g>`;
       const toggle = extensions.length ? `<g class="dk-host-toggle" data-toggle-host="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(tool.name)} 확장 도구 ${extensions.length}개 ${open ? '접기' : '펼치기'}" transform="translate(${pos.x + width + 2},${pos.y})"><title>${esc(tool.name)} 확장 도구 ${extensions.length}개</title><rect width="26" height="${layout.nodeHeight}"/><text x="13" y="21" text-anchor="middle">${open ? '−' : '+'}${extensions.length}</text></g>` : '';
       return node + toggle;

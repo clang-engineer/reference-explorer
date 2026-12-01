@@ -103,3 +103,7 @@ const catalog = await fetch(url).then(response => response.json());
 // root should be a plain container without auto-mount attributes.
 mount(root, { model: fromDevkitCatalog(catalog) });
 ```
+
+## Optional display metadata
+
+Hosts may supply `metadata` (an object or Map keyed by stable tool ID) or an async `loadMetadata(model, { fetchImpl, signal })` callback to mount. Records contain `value`, `label`, optional `source`, `url`, `iconUrl`, ISO `date`, `dateLabel`, `detail: [{label,value}]`, and `preserve`. The optional `popularityPolicy` accepts `defaultMin`, `pluginMin`, `categories` and `keep`. Unknown metadata never hides a tool. The viewer does not fetch provider APIs or interpret provider-specific snapshots. For the web component, assign the callback to its `loadMetadata` property before registering the element. `rankingLabel` is optional. Without metadata, ordinary catalog navigation works unchanged.
