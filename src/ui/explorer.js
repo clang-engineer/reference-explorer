@@ -341,6 +341,9 @@ export function mount(root, config = {}) {
     const requestOptions = { fetchImpl, signal: catalogRequest.signal };
     $('[data-retry]').hidden = true; $('[data-search]').disabled = true;
     $('[data-status]').textContent = 'Reference 데이터를 불러오는 중…';
+    root.setAttribute('aria-busy','true');
+    $('[data-categories]').innerHTML = '<div class="dk-loading-nav" aria-hidden="true">' + '<span></span>'.repeat(6) + '</div>';
+    $('[data-stage]').innerHTML = '<div class="dk-loading-map" aria-hidden="true">' + Array.from({length:6},()=>'<div><span></span><span></span><span></span></div>').join('') + '</div>';
     try {
       let model = config.model;
       if (!model) {
@@ -360,9 +363,13 @@ export function mount(root, config = {}) {
       state.groups = navigationGroups(state.model);
       $('[data-toggle-popularity]').hidden = !Number.isFinite(state.popularityPolicy.defaultMin);
       state.error = '';
+      root.removeAttribute('aria-busy');
       $('[data-search]').disabled = false; restore();
     } catch (error) {
       if (request !== loadRequest) return;
+      root.removeAttribute('aria-busy');
+      $('[data-categories]').innerHTML = '';
+      $('[data-stage]').innerHTML = '';
       const message = error instanceof Error ? error.message : String(error);
       console.error('[reference-explorer] Failed to load catalog:', error);
       $('[data-status]').textContent = 'Reference 데이터를 불러오지 못했습니다: ' + message;
