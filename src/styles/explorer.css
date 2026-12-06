@@ -103,7 +103,7 @@ html[data-mode='light'] .dk-app {
 .dk-app .dk-viewport.is-dragging { cursor: grabbing; user-select: none; }
 .dk-app .dk-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px; width: max-content; min-width: 100%; }
 .dk-app .dk-board { width: max-content; border: 1px solid var(--dk-line); background: var(--dk-card); overflow: hidden; }
-.dk-app .dk-stage.is-relation-grid { display: grid; grid-template-columns: repeat(var(--dk-grid-columns, 1), minmax(0, var(--dk-grid-card-width, 480px))); grid-auto-rows: 1fr; align-items: stretch; width: 100%; min-width: 0; box-sizing: border-box; }
+.dk-app .dk-stage.is-relation-grid { display: grid; grid-template-columns: repeat(var(--dk-grid-columns, 1), minmax(0, var(--dk-grid-card-width, 480px))); grid-auto-rows: auto; align-items: start; width: 100%; min-width: 0; box-sizing: border-box; }
 .dk-app .is-relation-grid > .dk-board { width: 100%; min-width: 0; box-sizing: border-box; overflow: auto; }
 .dk-app .is-relation-grid > .dk-board > h3 { overflow-wrap: anywhere; }
 .dk-app .dk-board h3 { font-size: 12px; padding: 8px 12px; margin: 0; border-bottom: 1px solid var(--dk-line); }
@@ -381,3 +381,10 @@ html[data-mode='light'] .dk-app {
 .dk-app .dk-relation-header [data-map-controls] { flex-wrap:nowrap; }
 .dk-app .dk-relation-header [data-map-controls][hidden] { display:none; }
 .dk-app .dk-relation-header .dk-close-map { display:inline-flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; border:0; }
+
+/* Let each graph card follow its content rather than the tallest card in its row. */
+.dk-app .dk-stage.is-relation-grid { align-content:start; justify-content:center; }
+.dk-app .dk-relation-header > .dk-maptools { flex:0 0 auto; width:auto; flex-wrap:nowrap; }
+.dk-app .dk-relation-header [data-map-controls] { flex:0 0 auto; width:auto; }
+.dk-app .dk-relation-header h2 { flex:1; min-width:0; }
+@media(max-width:480px) { .dk-app .dk-relation-header { gap:4px; padding:6px 8px; } .dk-app .dk-relation-header .dk-maptools { gap:2px; } .dk-app .dk-relation-header h2 { font-size:14px; } }
