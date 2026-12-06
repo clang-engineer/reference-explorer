@@ -7,8 +7,8 @@ export function layoutToolHierarchy(hierarchy, edges, maxWidth, metrics = false)
     .map(([host, ids]) => [host, ids.filter(id => visible.has(id))])
     .filter(([, ids]) => ids.length));
   if (!expanded.size) return { ...layoutCategory(hierarchy.ids, edges, maxWidth, metrics ? 72 : 32), frames: [], sections: [] };
-  const padding = 16, nodeWidth = 120, nodeHeight = metrics ? 72 : 48;
-  const step = nodeHeight + 12, header = nodeHeight + 20;
+  const padding = 12, nodeWidth = 120, nodeHeight = metrics ? 72 : 48;
+  const step = nodeHeight + 10, header = nodeHeight + 18;
   const targetWidth = Math.max(nodeWidth + padding * 2, maxWidth);
   const gapX = Math.min(40, Math.max(24, targetWidth - padding * 2 - nodeWidth * 2));
   const base = hierarchy.ids.filter(id => !hierarchy.owners.has(id));
@@ -24,7 +24,7 @@ export function layoutToolHierarchy(hierarchy, edges, maxWidth, metrics = false)
     const buckets = hierarchy.sections?.get(host)?.map(section => ({ ...section, ids: section.ids.filter(id => visible.has(id)) })).filter(section => section.ids.length) || [];
     const height = children.length ? header + (buckets.length ? buckets.reduce((sum, section) => sum + 26 + Math.ceil(section.ids.length / columns) * step, 0) : Math.ceil(children.length / columns) * step) : nodeHeight;
     if (x > padding && x + width + padding > targetWidth) {
-      x = padding; y += shelfHeight + 32; shelfHeight = 0;
+      x = padding; y += shelfHeight + 24; shelfHeight = 0;
     }
     positions.set(host, { x: x + (children.length ? 8 : 0), y: y + (children.length ? 8 : 0) });
     if (buckets.length) {
