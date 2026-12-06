@@ -376,3 +376,8 @@ html[data-mode='light'] .dk-app {
 .dk-app .dk-loading-map > div { display:grid; gap:12px; padding:14px; border:1px solid var(--dk-line); border-radius:8px; }
 .dk-app .dk-loading-map span:first-child { width:60%; }
 .dk-app .dk-loading-map span:not(:first-child) { height:30px; }
+
+.dk-app .dk-relation-header > .dk-maptools { flex:0 0 auto; width:auto; flex-wrap:nowrap; }
+.dk-app .dk-relation-header [data-map-controls] { flex-wrap:nowrap; }
+.dk-app .dk-relation-header [data-map-controls][hidden] { display:none; }
+.dk-app .dk-relation-header .dk-close-map { display:inline-flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; border:0; }
