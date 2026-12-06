@@ -343,3 +343,13 @@ html[data-mode='light'] .dk-app {
 .dk-app .dk-node-metrics { cursor: pointer; }
 .dk-app .dk-repo-meta { font-size: .82rem; color: var(--dk-muted); }
 .dk-app .dk-repo-meta svg { vertical-align: middle; }
+
+/* Minimal modal chrome; preserve the existing map and inspector layout. */
+.dk-app :is(.dk-relation-dialog,.dk-detail-dialog) { border-radius: 14px; box-shadow: 0 20px 64px rgb(0 0 0 / 24%); }
+.dk-app :is(.dk-relation-header,.dk-detail-actions) button { border-color: transparent; background: transparent; color: var(--dk-muted); }
+.dk-app :is(.dk-relation-header,.dk-detail-actions) button:hover { border-color: transparent; background: var(--dk-tint); color: var(--dk-text); }
+.dk-app .dk-detail-tabs { border-top: 0; gap: 12px; }
+.dk-app .dk-detail-tabs button { min-height: 44px; }
+.dk-app .dk-detail-head h2 { line-height: 1.25; }
+.dk-app .dk-detail-body h3 { font-weight: 650; }
+@media (max-width: 640px) { .dk-app .dk-detail-dialog { border-radius: 14px 14px 0 0; } }
