@@ -368,3 +368,11 @@ html[data-mode='light'] .dk-app {
 .dk-app .dk-macro-isolated-grid button { padding: 8px; }
 @media (max-width: 768px) { .dk-app .dk-maptools { width: auto; justify-content: flex-end; } }
 @media (max-width: 480px) { .dk-app .dk-map-header { flex-wrap: wrap; } .dk-app .dk-maptools { flex-wrap: wrap; } }
+
+.dk-app .dk-loading-nav { display:grid; gap:16px; padding:14px 8px; }
+.dk-app .dk-loading-nav span,.dk-app .dk-loading-map span { display:block; height:12px; border-radius:4px; background:color-mix(in srgb,var(--dk-text) 10%,transparent); }
+.dk-app .dk-loading-nav span:nth-child(even) { width:72%; }
+.dk-app .dk-loading-map { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr)); gap:12px; padding:16px; width:100%; box-sizing:border-box; }
+.dk-app .dk-loading-map > div { display:grid; gap:12px; padding:14px; border:1px solid var(--dk-line); border-radius:8px; }
+.dk-app .dk-loading-map span:first-child { width:60%; }
+.dk-app .dk-loading-map span:not(:first-child) { height:30px; }
