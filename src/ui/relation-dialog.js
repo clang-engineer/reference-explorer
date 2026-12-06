@@ -18,7 +18,7 @@ export function createRelationDialog(root, { fetchImpl, clipboard, nodePositions
   dialog.setAttribute('aria-label', '분류 관계도');
   dialog.innerHTML = `<header class="dk-relation-header"><h2 data-map-title></h2><div class="dk-maptools"><span class="dk-maptools" data-map-controls>
     <button type="button" data-map-zoom="out" aria-label="관계도 축소">−</button><output data-map-scale>100%</output><button type="button" data-map-zoom="in" aria-label="관계도 확대">+</button><button type="button" data-map-zoom="fit">맞춤</button></span>
-    <button type="button" data-close-map autofocus aria-label="관계도 닫기">닫기 ×</button></div></header>
+    <button type="button" data-close-map autofocus aria-label="관계도 닫기" class="dk-close-map"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header>
     <div class="dk-tag-filters" data-map-tags role="group" aria-label="관계도 세부 분류 필터" hidden></div>
     <div class="dk-relation-workspace"><div class="dk-relation-viewport" data-map-viewport tabindex="0" aria-label="관계도. 스크롤하여 이동하세요."><div class="dk-stage" data-map-stage></div></div>
     <section class="dk-detail" data-map-detail aria-label="관계도에서 선택한 도구 상세" hidden></section></div>
