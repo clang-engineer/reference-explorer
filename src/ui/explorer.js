@@ -156,7 +156,7 @@ export function mount(root, config = {}) {
     if (scope === 'all') {
       if (state.overviewReturn) { const previous = state.overviewReturn; state.overviewReturn = null; state.expanded = previous.expanded; render(); setZoom(previous.zoom); viewport.scrollLeft = previous.left; viewport.scrollTop = previous.top; remember(); }
       else fitOverview();
-    }
+    } else fitMap();
   }
   function findTool(id, tab = state.tab, keepSearch = false) {
     const tool = state.model.tools.get(id);
@@ -168,7 +168,23 @@ export function mount(root, config = {}) {
     else goToScope(tool.categories[0] || 'all');
     choose(id); centerSelected();
   }
+  function fitMap() {
+    const graphs = [...stage.querySelectorAll('svg[data-width][data-height]')];
+    if (!graphs.length) return;
+    const availableWidth = Math.max(1, viewport.clientWidth - 32);
+    const availableHeight = Math.max(1, viewport.clientHeight - 64);
+    const width = Math.max(...graphs.map(svg => Number(svg.dataset.width)));
+    const height = Math.max(...graphs.map(svg => Number(svg.dataset.height)));
+    const single = graphs.length === 1;
+    const zoom = single ? Math.min(availableWidth / width, availableHeight / height, 2) : Math.min(1, availableWidth / width);
+    if (single) {
+      stage.style.setProperty('--dk-grid-card-width', availableWidth + 'px');
+    }
+    setZoom(zoom);
+    viewport.scrollLeft = 0; viewport.scrollTop = 0;
+  }
   function fitOverview() {
+    if (state.category !== 'all' || state.query.trim()) { fitMap(); return; }
     const svg = stage.querySelector('svg');
     if (svg && state.category === 'all' && !state.query.trim()) {
       setZoom(Math.min(1, Math.max(state.overviewMode === 'macro' ? .3 : .78, (viewport.clientWidth - 32) / Number(svg.dataset.width))));
@@ -197,7 +213,7 @@ export function mount(root, config = {}) {
     if ('categoryTag' in data) {
       state.tag = categoryTag(state.model, state.category, data.categoryTag); state.zoom = 1;
       state.expandedHosts = tagHostExpansion(state.model, state.category, state.tag);
-      render(); remember(); viewport.scrollTop = 0; viewport.scrollLeft = 0;
+      render(); remember(); fitMap(); viewport.scrollTop = 0; viewport.scrollLeft = 0;
       [...$('[data-category-tags]').querySelectorAll('button')].find(button => button.dataset.categoryTag === state.tag)?.focus({ preventScroll: true });
       return;
     }
@@ -246,8 +262,7 @@ export function mount(root, config = {}) {
     else if (data.tab) { state.tab = data.tab; remember(); renderDetail(); if (event.detail === 0) $('[data-tab="' + data.tab + '"]').focus(); }
     else if (data.zoom) {
       if (data.zoom === 'fit') {
-        const width = Math.max(1, ...[...stage.querySelectorAll('svg')].map(svg => Number(svg.dataset.width)));
-        setZoom(Math.min(1, (viewport.clientWidth - 36) / width)); viewport.scrollLeft = 0;
+        fitMap();
       } else setZoom(data.zoom === 'reset' ? 1 : state.zoom + (data.zoom === 'in' ? .15 : -.15));
     } else if ('tldrRetry' in data) details.retry();
     else if ('copy' in data) details.copy(element);
@@ -330,7 +345,7 @@ export function mount(root, config = {}) {
     state.overviewReturn = null;
     Object.assign(state, readExplorerHash(location.hash, state.model, state.groups, defaults));
     state.tag = ''; // Legacy tags reveal hosts, but cannot leave an invisible active filter.
-    $('[data-search]').value = state.query; searchOpen = false; render(); if (state.tool) choose(state.tool, false); else { inspector.hide({ focus: false }); renderDetail(); } centerSelected(); fitOverview();
+    $('[data-search]').value = state.query; searchOpen = false; render(); if (state.tool) choose(state.tool, false); else { inspector.hide({ focus: false }); renderDetail(); } fitOverview(); centerSelected();
   }
   listen(window, 'resize', () => { if (state.model && state.category === 'all' && !state.query.trim()) { render(); fitOverview(); } });
   listen(window, 'hashchange', () => { if (state.model) restore(); });
