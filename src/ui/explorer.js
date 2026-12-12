@@ -172,11 +172,11 @@ export function mount(root, config = {}) {
     const graphs = [...stage.querySelectorAll('svg[data-width][data-height]')];
     if (!graphs.length) return;
     const availableWidth = Math.max(1, viewport.clientWidth - 32);
-    const availableHeight = Math.max(1, viewport.clientHeight - 64);
+    const availableHeight = viewport.clientHeight > 160 ? viewport.clientHeight - 64 : Infinity;
     const width = Math.max(...graphs.map(svg => Number(svg.dataset.width)));
     const height = Math.max(...graphs.map(svg => Number(svg.dataset.height)));
     const single = graphs.length === 1;
-    const zoom = single ? Math.min(availableWidth / width, availableHeight / height, 2) : Math.min(1, availableWidth / width);
+    const zoom = single ? Math.min(availableWidth / width, availableHeight / height, 2) : Math.min(1, ...graphs.map(svg => Math.max(1, svg.parentElement.clientWidth - 2) / Number(svg.dataset.width)));
     if (single) {
       stage.style.setProperty('--dk-grid-card-width', availableWidth + 'px');
     }
